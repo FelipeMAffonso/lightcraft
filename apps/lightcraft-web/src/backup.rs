@@ -288,9 +288,29 @@ pub fn restored_dir_name(now_ms: f64) -> String {
     format!("library-restored-{}", now_ms.max(0.0) as u64)
 }
 
+/// The note once a backup is made: its originals and its size and, when the browser downloaded the
+/// file, that the person keeps it. A backup handed to a page that frames LightCraft (`?host=parent`)
+/// is the page's to keep, so its note asks the person to keep nothing.
+pub fn backed_up_words(originals: usize, bytes: f64, handed_to_page: bool) -> String {
+    format!(
+        "Library backed up: {originals} original{} ({:.1} MB).{}",
+        if originals == 1 { "" } else { "s" },
+        bytes / 1e6,
+        if handed_to_page { "" } else { " Keep the file somewhere safe." }
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_backup_handed_to_the_page_asks_the_person_to_keep_nothing() {
+        assert_eq!(backed_up_words(40, 812_000.0, true), "Library backed up: 40 originals (0.8 MB).");
+        assert_eq!(backed_up_words(1, 412_000.0, true), "Library backed up: 1 original (0.4 MB).");
+        // a download is the person's own file, as before
+        assert_eq!(backed_up_words(9, 412_000.0, false), "Library backed up: 9 originals (0.4 MB). Keep the file somewhere safe.");
+    }
 
     fn build(files: &[(&str, &[u8])]) -> Vec<u8> {
         let mut w = ZipWriter::default();

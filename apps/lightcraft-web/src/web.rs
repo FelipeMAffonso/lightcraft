@@ -269,18 +269,15 @@ fn services(
                 Some(bridge) => Box::new(move |name: String, blob: web_sys::Blob| Box::pin(async move { bridge.save_blob(name, blob).await })),
                 None => Box::new(|name: String, blob: web_sys::Blob| Box::pin(async move { safety::download_blob(&name, &blob) })),
             };
-            notice(if backup_bridge.is_some() {
+            let handed_to_page = backup_bridge.is_some();
+            notice(if handed_to_page {
                 "Backing up the library… (handed to the page when it's ready)"
             } else {
                 "Backing up the library… (the download starts when it's ready)"
             });
             wasm_bindgen_futures::spawn_local(async move {
                 match safety::backup(files, b, names, deliver).await {
-                    Ok((n, bytes)) => notice(format!(
-                        "Library backed up: {n} original{} ({:.1} MB). Keep the file somewhere safe.",
-                        if n == 1 { "" } else { "s" },
-                        bytes / 1e6
-                    )),
+                    Ok((n, bytes)) => notice(crate::backup::backed_up_words(n, bytes, handed_to_page)),
                     Err(e) => notice(format!("Backup failed: {e}")),
                 }
             });
